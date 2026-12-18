@@ -1,0 +1,111 @@
+[
+  {
+    "id": 1,
+    "name": "Wheat Almond Baby Food",
+    "age": "6m",
+    "tag": "From 6 months, with Centella Asiatica",
+    "mrp": 250,
+    "price": 225,
+    "bg": "#ffd9d4",
+    "img": "wheat-almond.webp",
+    "badge": "Bestseller",
+    "r": "4.9"
+  },
+  {
+    "id": 2,
+    "name": "Wheat Apple Baby Food",
+    "age": "6m",
+    "tag": "Wheat, apple and natural ingredients",
+    "mrp": 250,
+    "price": 225,
+    "bg": "#ffe3c8",
+    "img": "wheat-apple.webp",
+    "badge": "New",
+    "r": "4.8"
+  },
+  {
+    "id": 3,
+    "name": "Rice and Vegetables Cereal",
+    "age": "6m",
+    "tag": "No sugar · No salt · No milk",
+    "mrp": 230,
+    "price": 210,
+    "bg": "#fff0b8",
+    "img": "rice-vegetables.webp",
+    "badge": "",
+    "r": "4.8"
+  },
+  {
+    "id": 4,
+    "name": "Ragipap Ragi Cereal",
+    "age": "6m",
+    "tag": "No sugar · No salt · No preservative",
+    "mrp": 260,
+    "price": 240,
+    "bg": "#dcefcf",
+    "img": "ragipap.webp",
+    "badge": "Sugar free",
+    "r": "4.9"
+  },
+  {
+    "id": 5,
+    "name": "Javegodhi Cereal",
+    "age": "6m",
+    "tag": "From 6 months, just add to milk",
+    "mrp": 220,
+    "price": 200,
+    "bg": "#fbf0b4",
+    "img": "javegodhi.webp",
+    "badge": "",
+    "r": "4.7"
+  },
+  {
+    "id": 6,
+    "name": "Multi Grains Sugar Free",
+    "age": "6m",
+    "tag": "Multigrain, sugar free, from 6 months",
+    "mrp": 240,
+    "price": 220,
+    "bg": "#ffe7a3",
+    "img": "multigrain.webp",
+    "badge": "New",
+    "r": "4.8"
+  },
+  {
+    "id": 7,
+    "name": "Health Apps Cereal",
+    "age": "all",
+    "tag": "Multigrain health mix for the family",
+    "mrp": 200,
+    "price": 180,
+    "bg": "#ffe0c2",
+    "img": "health-apps.webp",
+    "badge": "Family pack",
+    "r": "4.8"
+  },
+  {
+    "id": 8,
+    "name": "Bramhi Malt",
+    "age": "all",
+    "tag": "Health drink for ages 3 to 7 years",
+    "mrp": 300,
+    "price": 275,
+    "bg": "#dbe8f0",
+    "img": "bramhi-malt.webp",
+    "badge": "Kids 3–7",
+    "r": "4.8"
+  },
+  {
+    "id": 9,
+    "name": "Satwik Raagilac",
+    "age": "6m",
+    "tag": "Made with Raagi for 6 months +",
+    "mrp": 249,
+    "price": 219,
+    "bg": "#48d714",
+    "img": "pmxre7c4o.webp",
+    "badge": "New",
+    "r": "",
+    "active": true
+  }
+]

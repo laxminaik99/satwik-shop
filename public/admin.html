@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Satwik Admin</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="images/logo.png" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 14px;
+        margin: 18px 0;
+      }
+      .cards div {
+        background: var(--surface);
+        border-radius: 16px;
+        padding: 14px 18px;
+        box-shadow: 0 4px 14px rgba(60, 50, 20, 0.08);
+      }
+      .cards b {
+        display: block;
+        font: 800 28px "Baloo 2";
+        color: var(--head);
+      }
+      .tw {
+        overflow-x: auto;
+        background: var(--surface);
+        border-radius: 16px;
+        box-shadow: 0 4px 14px rgba(60, 50, 20, 0.08);
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 14px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        background: var(--cream);
+        font-weight: 800;
+        white-space: nowrap;
+      }
+      select,
+      .ti {
+        padding: 7px;
+        border: 2px solid var(--line);
+        border-radius: 10px;
+        background: var(--bg);
+        color: var(--ink);
+        font: inherit;
+      }
+      .ti {
+        width: 90px;
+      }
+      .fi {
+        padding: 7px 10px;
+        border: 2px solid var(--line);
+        border-radius: 10px;
+        background: var(--bg);
+        color: var(--ink);
+        font: inherit;
+      }
+      .row2 {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin: 14px 0;
+        align-items: center;
+      }
+      .pgrid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 10px;
+      }
+      details.addp {
+        padding: 16px;
+        border-bottom: 1px solid var(--line);
+      }
+      details.addp summary {
+        font: 800 22px "Baloo 2";
+        cursor: pointer;
+        color: var(--head);
+      }
+      input[type="color"] {
+        height: 44px;
+        padding: 3px;
+      }
+      input[type="checkbox"] {
+        width: auto;
+      }
+      form select {
+        width: 100%;
+        margin-top: 3px;
+      }
+      .box1 {
+        max-width: 380px;
+        margin: 40px auto;
+        background: var(--surface);
+        border-radius: 22px;
+        padding: 24px;
+        box-shadow: 0 8px 24px rgba(60, 50, 20, 0.12);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <a class="logo" href="/"
+          ><img src="images/logo.png" alt="" width="46" height="46" />Satwik
+          Admin</a
+        ><a class="ghost" href="/" style="color: var(--ink)">View shop</a
+        ><button class="cartbtn" id="out" hidden>Log out</button>
+      </div>
+    </header>
+    <main class="wrap" id="app" style="padding: 26px 22px 60px"></main>
+    <div class="toast" id="toast" role="status"></div>
+    <script>
+      const $ = (s) => document.querySelector(s),
+        inr = (n) => "₹" + Number(n).toLocaleString("en-IN");
+      const esc = (s) =>
+        String(s == null ? "" : s).replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+      const ST = ["new", "confirmed", "shipped", "delivered", "cancelled"],
+        online = (o) => /online/i.test(o.payment || "");
+      let me = null,
+        settings = {},
+        workers = [],
+        orders = [],
+        products = [],
+        tab = "orders",
+        filt = "all",
+        pfilt = "all",
+        tt,
+        stats = { total: 0, toConfirm: 0, awaiting: 0, received: 0 },
+        ototal = 0,
+        sq = "",
+        xfrom = "",
+        xto = "",
+        bk = null;
+      async function api(url, body, method) {
+        const r = await fetch(url, {
+          method: method || (body ? "POST" : "GET"),
+          headers: { "Content-Type": "application/json" },
+          body: body ? JSON.stringify(body) : undefined,
+        });
+        let j = {};
+        try {
+          j = await r.json();
+        } catch (e) {}
+        return { ok: r.ok, status: r.status, j };
+      }
+      function toast(m) {
+        const t = $("#toast");
+        t.textContent = m;
+        t.classList.add("on");
+        clearTimeout(tt);
+        tt = setTimeout(() => t.classList.remove("on"), 1500);
+      }
+      $("#out").onclick = async () => {
+        await api("/api/auth/logout", {});
+        location.reload();
+      };
+      async function start() {
+        const r = await api("/api/auth/me"),
+          u = r.j.user;
+        if (!u) return loginView();
+        if (u.role !== "admin" && u.role !== "staff") {
+          $("#out").hidden = false;
+          $("#app").innerHTML =
+            `<div class="box1"><h2>Admins only</h2><p>You are logged in as ${esc(u.email)}, which is a customer account. Log out and use the admin or worker login.</p></div>`;
+          return;
+        }
+        me = u;
+        $("#out").hidden = false;
+        load();
+      }
+      function loginView() {
+        $("#app").innerHTML =
+          `<div class="box1"><h2 style="font-size:30px">Admin login</h2><form id="lf" novalidate><label>Email<input name="email" type="email" autocomplete="username" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><div class="err" id="le" role="alert"></div><button class="place" type="submit">Log in</button></form></div>`;
+        $("#lf").onsubmit = async (e) => {
+          e.preventDefault();
+          const r = await api(
+            "/api/auth/login",
+            Object.fromEntries(new FormData(e.target)),
+          );
+          if (!r.ok)
+            return ($("#le").textContent = r.j.error || "Login failed.");
+          start();
+        };
+      }
+      const ordersUrl = (off) =>
+        `/api/admin/orders?limit=50&offset=${off}&status=${encodeURIComponent(filt)}&pay=${encodeURIComponent(pfilt)}&q=${encodeURIComponent(sq)}`;
+      async function load() {
+        const A = me.role === "admin",
+          none = { j: [] };
+        const [a, b, w, st, sx, bb] = await Promise.all([
+          api(ordersUrl(0)),
+          A ? api("/api/admin/products") : none,
+          A ? api("/api/admin/workers") : none,
+          A ? api("/api/settings") : none,
+          api("/api/admin/stats"),
+          A ? api("/api/admin/backup") : none,
+        ]);
+        orders = a.j.orders || [];
+        ototal = a.j.total || 0;
+        products = b.j || [];
+        workers = w.j || [];
+        settings = A ? st.j : {};
+        stats = sx.j || stats;
+        bk = bb.j || null;
+        draw();
+      }
+      async function loadOrders() {
+        const r = await api(ordersUrl(0));
+        orders = r.j.orders || [];
+        ototal = r.j.total || 0;
+        draw();
+      }
+      async function more() {
+        const r = await api(ordersUrl(orders.length));
+        orders = orders.concat(r.j.orders || []);
+        draw();
+      }
+      function draw() {
+        $("#app").innerHTML =
+          `<h1 style="font-size:36px;color:var(--head)">Dashboard</h1><p class="tag">Logged in as ${esc(me.name)} (${me.role === "admin" ? "Admin" : "Worker"})</p>
+ <div class="cards"><div><b>${stats.total}</b>Total orders</div><div><b>${stats.toConfirm}</b>To confirm</div><div><b>${stats.awaiting}</b>Awaiting payment</div><div><b>${inr(stats.received)}</b>Payment received</div></div>
+ <div class="row2"><button class="chip" data-t="orders" aria-pressed="${tab === "orders"}">Orders</button>${me.role === "admin" ? `<button class="chip" data-t="products" aria-pressed="${tab === "products"}">Products and prices</button><button class="chip" data-t="shipping" aria-pressed="${tab === "shipping"}">Shipping</button><button class="chip" data-t="workers" aria-pressed="${tab === "workers"}">Workers</button><button class="chip" data-t="backup" aria-pressed="${tab === "backup"}">Backup</button>` : ""}
+ ${tab === "orders" ? `<select id="fs" aria-label="Filter by order status"><option value="all">All order statuses</option>${ST.map((s) => `<option ${filt === s ? "selected" : ""}>${s}</option>`).join("")}</select><select id="fp" aria-label="Filter by payment"><option value="all">Paid and unpaid</option><option value="paid" ${pfilt === "paid" ? "selected" : ""}>Paid</option><option value="pending" ${pfilt === "pending" ? "selected" : ""}>Payment pending</option></select><input id="sq" class="fi" type="search" placeholder="Search order no., name or phone" aria-label="Search orders" value="${esc(sq)}" style="min-width:230px">` : ""}</div>
+ ${tab === "orders" ? `<p class="tag">Order status shows where the order is. Payment shows whether the money has been received.</p>` : ""}${tab === "orders" && me.role === "admin" ? `<div class="row2"><span class="tag">Export to Excel (CSV), for your accountant:</span><label style="margin:0">From <input id="xf" class="fi" type="date" value="${esc(xfrom)}"></label><label style="margin:0">To <input id="xt" class="fi" type="date" value="${esc(xto)}"></label><button class="chip" id="xb">Download Excel file</button></div><p class="tag">Uses the dates above and the status and payment filters.</p>` : ""}<div class="tw">${tab === "orders" ? ordersT() : tab === "products" ? productsT() : tab === "shipping" ? shippingT() : tab === "backup" ? backupT() : workersT()}</div>`;
+        document.querySelectorAll("[data-t]").forEach(
+          (b) =>
+            (b.onclick = () => {
+              tab = b.dataset.t;
+              draw();
+            }),
+        );
+        const fs = $("#fs");
+        if (fs)
+          fs.onchange = () => {
+            filt = fs.value;
+            loadOrders();
+          };
+        const fp = $("#fp");
+        if (fp)
+          fp.onchange = () => {
+            pfilt = fp.value;
+            loadOrders();
+          };
+        const sqi = $("#sq");
+        if (sqi)
+          sqi.onchange = () => {
+            sq = sqi.value.trim();
+            loadOrders();
+          };
+        const mb = $("#more");
+        if (mb) mb.onclick = more;
+        const xf = $("#xf"),
+          xt = $("#xt");
+        if (xf) {
+          xf.onchange = () => (xfrom = xf.value);
+          xt.onchange = () => (xto = xt.value);
+          $("#xb").onclick = () => {
+            location.href = `/api/admin/orders.csv?from=${xf.value}&to=${xt.value}&status=${filt}&pay=${pfilt}&q=${encodeURIComponent(sq)}`;
+          };
+        }
+        const bb = $("#bb");
+        if (bb)
+          bb.onclick = async () => {
+            bb.disabled = true;
+            bb.textContent = "Backing up…";
+            const r = await api("/api/admin/backup", {});
+            if (r.ok) {
+              bk = r.j;
+              toast("Backup saved");
+            } else toast(r.j.error || "Backup failed");
+            draw();
+          };
+        const upd = async (id, body, msg) => {
+          const r = await api("/api/admin/orders/" + id, body, "PATCH");
+          if (r.ok) {
+            Object.assign(
+              orders.find((o) => o.id === id),
+              r.j.order,
+            );
+            toast(msg);
+            const sx = await api("/api/admin/stats");
+            stats = sx.j || stats;
+          } else toast(r.j.error || "Failed");
+          draw();
+        };
+        document
+          .querySelectorAll("[data-st]")
+          .forEach(
+            (el) =>
+              (el.onchange = () =>
+                upd(
+                  el.dataset.st,
+                  { status: el.value },
+                  "Order status updated",
+                )),
+          );
+        document
+          .querySelectorAll("[data-ps]")
+          .forEach(
+            (el) =>
+              (el.onchange = () =>
+                upd(
+                  el.dataset.ps,
+                  { paymentStatus: el.value },
+                  "Payment updated",
+                )),
+          );
+        document.querySelectorAll("[data-save]").forEach(
+          (b) =>
+            (b.onclick = async () => {
+              const id = b.dataset.save,
+                g = (k) => $(`[data-${k}="${id}"]`);
+              const r = await api(
+                "/api/admin/products/" + id,
+                {
+                  price: g("price").value,
+                  mrp: g("mrp").value,
+                  active: g("active").checked,
+                },
+                "PUT",
+              );
+              toast(r.ok ? "Saved" : r.j.error || "Failed");
+              if (r.ok) load();
+            }),
+        );
+        document.querySelectorAll("[data-pdel]").forEach(
+          (b) =>
+            (b.onclick = async () => {
+              if (
+                !confirm(
+                  "Delete this product permanently? Old orders keep their details. To only hide it from the shop, untick 'Shown in shop' instead.",
+                )
+              )
+                return;
+              const r = await api(
+                "/api/admin/products/" + b.dataset.pdel,
+                null,
+                "DELETE",
+              );
+              toast(r.ok ? "Product deleted" : r.j.error || "Failed");
+              if (r.ok) load();
+            }),
+        );
+        const wf = $("#wf");
+        if (wf)
+          wf.onsubmit = async (e) => {
+            e.preventDefault();
+            const r = await api(
+              "/api/admin/workers",
+              Object.fromEntries(new FormData(wf)),
+            );
+            if (!r.ok) return ($("#we").textContent = r.j.error || "Failed");
+            toast("Worker added");
+            load();
+          };
+        document.querySelectorAll("[data-del]").forEach(
+          (b) =>
+            (b.onclick = async () => {
+              if (
+                !confirm(
+                  "Remove this worker? They will no longer be able to log in.",
+                )
+              )
+                return;
+              const r = await api(
+                "/api/admin/workers/" + b.dataset.del,
+                null,
+                "DELETE",
+              );
+              toast(r.ok ? "Removed" : r.j.error || "Failed");
+              if (r.ok) load();
+            }),
+        );
+        document.querySelectorAll("[data-pw]").forEach(
+          (b) =>
+            (b.onclick = async () => {
+              const p = prompt(
+                "New password for this worker (at least 8 characters):",
+              );
+              if (!p) return;
+              const r = await api(
+                "/api/admin/workers/" + b.dataset.pw + "/password",
+                { password: p },
+                "PUT",
+              );
+              toast(r.ok ? "Password changed" : r.j.error || "Failed");
+            }),
+        );
+        initAdd();
+        initShip();
+      }
+      function ordersT() {
+        const L = orders;
+        if (!L.length) return `<p style="padding:16px">No orders.</p>`;
+        return `<table><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Payment</th><th>Order status</th></tr>${L.map(
+          (
+            o,
+          ) => `<tr><td><b>${esc(o.id)}</b><br>${new Date(o.createdAt).toLocaleString("en-IN")}</td>
+ <td>${esc(o.customer.name)}<br>${esc(o.customer.phone)}<br>${esc(o.customer.address)}, ${esc(o.customer.state || "")} ${esc(o.customer.pincode)}</td>
+ <td>${o.items.map((i) => esc(i.qty + " x " + i.name)).join("<br>")}</td><td><b>${inr(o.total)}</b><br><span class="tag">incl. shipping ${inr(o.shipping || 0)}</span></td><td>${esc(o.payment)}<br><select data-ps="${esc(o.id)}" aria-label="Payment of ${esc(o.id)}"><option value="pending" ${o.paymentStatus !== "paid" ? "selected" : ""}>Payment pending</option><option value="paid" ${o.paymentStatus === "paid" ? "selected" : ""}>Paid</option></select></td>
+ <td><select data-st="${esc(o.id)}" aria-label="Status of ${esc(o.id)}">${ST.map((s) => `<option ${o.status === s ? "selected" : ""}>${s}</option>`).join("")}</select></td></tr>`,
+        ).join(
+          "",
+        )}</table>${orders.length < ototal ? `<div style="padding:14px;text-align:center"><button class="chip" id="more">Load more (${orders.length} of ${ototal})</button></div>` : `<p class="tag" style="padding:10px 16px">${ototal} order${ototal === 1 ? "" : "s"} shown</p>`}`;
+      }
+      function backupT() {
+        const b = bk || {};
+        return `<div style="padding:16px;max-width:660px"><h2 style="font-size:24px">Backups</h2>
+<p class="tag">The shop saves a full copy of all orders, customers and products every day${b.auto === false ? " (automatic backup is currently OFF)" : ""}.</p>
+<p><b>Last backup:</b> ${b.last ? esc(new Date(b.last.time).toLocaleString("en-IN")) + " (" + esc(b.last.name) + ", " + Math.round(b.last.size / 1024) + " KB)" : "none yet"}<br><b>Backups kept:</b> ${b.count || 0} (every day for ${b.keepDays || 30} days, then the 1st of each month)<br><b>Saved in:</b> ${esc(b.dir || "")}<br><b>Second copy:</b> ${b.copyDir ? esc(b.copyDir) : "not set. Add BACKUP_COPY_DIR to the .env file, for example a Dropbox or Google Drive folder."}</p>
+<button class="place" id="bb" type="button" style="max-width:240px">Back up now</button></div>`;
+      }
+      function workersT() {
+        return `<div style="padding:16px"><h2 style="font-size:24px">Add a worker</h2><p class="tag">Workers log in on this page to see customer orders and update their status. They cannot change prices, products or other workers.</p>
+<form id="wf" novalidate style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px"><label>Name<input name="name" required></label><label>Email<input name="email" type="email" required></label><label>Password (8+ characters)<input name="password" type="password" autocomplete="new-password" required></label></form>
+<div class="err" id="we" role="alert"></div><button class="place" form="wf" type="submit" style="max-width:220px">Add worker</button></div>
+${workers.length ? `<table><tr><th>Name</th><th>Email</th><th>Added</th><th></th></tr>${workers.map((w) => `<tr><td>${esc(w.name)}</td><td>${esc(w.email)}</td><td>${new Date(w.createdAt).toLocaleDateString("en-IN")}</td><td><button class="chip" data-pw="${esc(w.id)}">Change password</button> <button class="chip" data-del="${esc(w.id)}">Remove</button></td></tr>`).join("")}</table>` : `<p style="padding:0 16px 16px">No workers yet.</p>`}`;
+      }
+      function shippingT() {
+        return `<div style="padding:16px;max-width:520px"><h2 style="font-size:24px">Shipping charges</h2><p class="tag">The charge depends on the state the customer selects at checkout. It is shown in the cart and added to the order total, including online payments. Change the amounts any time.</p>
+<form id="sf" novalidate><label>Shipping within Karnataka ₹<input name="shippingKarnataka" type="number" min="0" max="5000" value="${esc(settings.shippingKarnataka)}"></label>
+<label>Shipping outside Karnataka ₹<input name="shippingOther" type="number" min="0" max="5000" value="${esc(settings.shippingOther)}"></label>
+<label>Free shipping on orders of ₹ or more (0 = never free)<input name="freeAbove" type="number" min="0" max="100000" value="${esc(settings.freeAbove)}"></label>
+<div class="err" id="se" role="alert"></div><button class="place" type="submit">Save shipping</button></form></div>`;
+      }
+      function initShip() {
+        const f = $("#sf");
+        if (!f) return;
+        f.onsubmit = async (e) => {
+          e.preventDefault();
+          const r = await api(
+            "/api/admin/settings",
+            Object.fromEntries(new FormData(f)),
+            "PUT",
+          );
+          if (!r.ok) return ($("#se").textContent = r.j.error || "Failed");
+          settings = r.j.settings;
+          toast("Shipping saved");
+        };
+      }
+      let pdata = "";
+      const loadImg = (f) =>
+        new Promise((ok, no) => {
+          const u = URL.createObjectURL(f),
+            i = new Image();
+          i.onload = () => {
+            URL.revokeObjectURL(u);
+            ok(i);
+          };
+          i.onerror = () => no(new Error("Could not read this image."));
+          i.src = u;
+        });
+      async function prepImage(file, cut) {
+        const im = await loadImg(file),
+          k = Math.min(1, 720 / Math.max(im.width, im.height)),
+          w = Math.round(im.width * k),
+          h = Math.round(im.height * k);
+        let c = document.createElement("canvas");
+        c.width = w;
+        c.height = h;
+        const x = c.getContext("2d");
+        x.drawImage(im, 0, 0, w, h);
+        if (cut) {
+          const d = x.getImageData(0, 0, w, h),
+            a = d.data,
+            seen = new Uint8Array(w * h),
+            st = [];
+          const push = (i) => {
+            if (
+              !seen[i] &&
+              a[i * 4] >= 236 &&
+              a[i * 4 + 1] >= 236 &&
+              a[i * 4 + 2] >= 236
+            ) {
+              seen[i] = 1;
+              st.push(i);
+            }
+          };
+          for (let i = 0; i < w; i++) {
+            push(i);
+            push((h - 1) * w + i);
+          }
+          for (let j = 0; j < h; j++) {
+            push(j * w);
+            push(j * w + w - 1);
+          }
+          while (st.length) {
+            const i = st.pop(),
+              px = i % w,
+              py = (i - px) / w;
+            if (px > 0) push(i - 1);
+            if (px < w - 1) push(i + 1);
+            if (py > 0) push(i - w);
+            if (py < h - 1) push(i + w);
+          }
+          let x0 = w,
+            y0 = h,
+            x1 = 0,
+            y1 = 0;
+          for (let i = 0; i < w * h; i++) {
+            if (seen[i]) a[i * 4 + 3] = 0;
+            else {
+              const px = i % w,
+                py = (i - px) / w;
+              if (px < x0) x0 = px;
+              if (px > x1) x1 = px;
+              if (py < y0) y0 = py;
+              if (py > y1) y1 = py;
+            }
+          }
+          x.putImageData(d, 0, 0);
+          if (x1 > x0 && y1 > y0) {
+            const t = document.createElement("canvas");
+            t.width = x1 - x0 + 1;
+            t.height = y1 - y0 + 1;
+            t.getContext("2d").drawImage(
+              c,
+              x0,
+              y0,
+              t.width,
+              t.height,
+              0,
+              0,
+              t.width,
+              t.height,
+            );
+            c = t;
+          }
+        }
+        return c.toDataURL("image/webp", 0.86);
+      }
+      function initAdd() {
+        const pf = $("#pf");
+        if (!pf) return;
+        const upd = async () => {
+          const f = pf.photo.files[0];
+          pdata = "";
+          $("#pv").innerHTML = "";
+          $("#pe").textContent = "";
+          if (!f) return;
+          try {
+            pdata = await prepImage(f, pf.cut.checked);
+            $("#pv").innerHTML =
+              `<img src="${pdata}" alt="Preview" style="max-height:170px;background:${esc(pf.bg.value)};border-radius:14px;padding:10px">`;
+          } catch (e) {
+            $("#pe").textContent = e.message;
+          }
+        };
+        pf.photo.onchange = upd;
+        pf.cut.onchange = upd;
+        pf.bg.oninput = () => {
+          const i = $("#pv img");
+          if (i) i.style.background = pf.bg.value;
+        };
+        pf.onsubmit = async (e) => {
+          e.preventDefault();
+          $("#pe").textContent = "";
+          if (!pdata)
+            return ($("#pe").textContent = "Please choose a product photo.");
+          const f = Object.fromEntries(new FormData(pf));
+          delete f.photo;
+          delete f.cut;
+          f.image = pdata;
+          const r = await api("/api/admin/products", f);
+          if (!r.ok)
+            return ($("#pe").textContent =
+              r.j.error || "Could not add the product.");
+          toast("Product added");
+          pdata = "";
+          load();
+        };
+      }
+      function productsT() {
+        return `<details class="addp" open><summary>Add a new product</summary>
+<form id="pf" novalidate>
+<div class="pgrid"><label>Product name<input name="name" maxlength="80" required></label>
+<label>Short description (optional)<input name="tag" maxlength="120" placeholder="e.g. From 6 months, no sugar"></label>
+<label>Price ₹<input name="price" type="number" min="1" required></label><label>MRP ₹ (old price)<input name="mrp" type="number" min="1" required></label>
+<label>For<select name="age"><option value="6m">Babies 6 months and above</option><option value="all">Whole family / other ages</option></select></label>
+<label>Badge (optional)<input name="badge" maxlength="20" placeholder="e.g. New"></label>
+<label>Card colour<input name="bg" type="color" value="#ffe9c2"></label>
+<label>Product photo<input name="photo" type="file" accept="image/*" required></label></div>
+<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input name="cut" type="checkbox" checked> Remove the white background from the photo</label>
+<div id="pv" style="margin:10px 0"></div><div class="err" id="pe" role="alert"></div>
+<button class="place" type="submit" style="max-width:240px">Add product</button></form></details><table><tr><th>Product</th><th>Price ₹</th><th>MRP ₹</th><th>Shown in shop</th><th></th></tr>${products
+          .map(
+            (p) => `<tr><td>${esc(p.name)}</td>
+ <td><input class="ti" type="number" min="1" value="${p.price}" data-price="${p.id}"></td><td><input class="ti" type="number" min="1" value="${p.mrp}" data-mrp="${p.id}"></td>
+ <td><input type="checkbox" ${p.active !== false ? "checked" : ""} data-active="${p.id}" aria-label="Show ${esc(p.name)}"></td><td><button class="chip" data-save="${p.id}">Save</button> <button class="chip" data-pdel="${p.id}">Delete</button></td></tr>`,
+          )
+          .join("")}</table>`;
+      }
+      start();
+    </script>
+  </body>
+</html>

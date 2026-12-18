@@ -1,0 +1,14 @@
+{
+  "name": "satwik-shop",
+  "version": "2.0.0",
+  "description": "Satwik Food online shop (Node.js + SQLite)",
+  "main": "server.js",
+  "engines": { "node": ">=22.5.0" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch server.js",
+    "backup": "node --disable-warning=ExperimentalWarning scripts/backup.js",
+    "restore": "node --disable-warning=ExperimentalWarning scripts/restore.js"
+  },
+  "dependencies": { "dotenv": "^16.4.5", "express": "^4.19.2" }
+}
