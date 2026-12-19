@@ -26,7 +26,10 @@
       }
       .cards b {
         display: block;
-        font: 800 28px "Baloo 2";
+        font:
+          800 28px "Baloo 2",
+          system-ui,
+          sans-serif;
         color: var(--head);
       }
       .tw {
@@ -89,7 +92,10 @@
         border-bottom: 1px solid var(--line);
       }
       details.addp summary {
-        font: 800 22px "Baloo 2";
+        font:
+          800 22px "Baloo 2",
+          system-ui,
+          sans-serif;
         cursor: pointer;
         color: var(--head);
       }
@@ -111,6 +117,129 @@
         border-radius: 22px;
         padding: 24px;
         box-shadow: 0 8px 24px rgba(60, 50, 20, 0.12);
+      }
+      @media (max-width: 700px) {
+        header .wrap {
+          gap: 8px;
+        }
+        .ghost {
+          display: none;
+        }
+        .cartbtn {
+          padding: 8px 14px;
+          white-space: nowrap;
+        }
+        main.wrap {
+          padding: 18px 14px 70px !important;
+        }
+        h1 {
+          font-size: 30px !important;
+        }
+        .cards {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 10px;
+          margin: 14px 0;
+        }
+        .cards div {
+          padding: 12px 14px;
+          font-size: 14px;
+        }
+        .cards b {
+          font-size: 22px;
+        }
+        .row2 {
+          gap: 8px;
+        }
+        .row2 select,
+        .row2 .fi {
+          width: 100%;
+          min-height: 44px;
+        }
+        .row2 label {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          width: 100%;
+        }
+        .row2 label .fi {
+          flex: 1;
+        }
+        .chip {
+          min-height: 40px;
+        }
+        select,
+        .ti,
+        .fi {
+          min-height: 44px;
+          font-size: 16px;
+        }
+        .tw {
+          overflow: visible;
+          background: none;
+          box-shadow: none;
+        }
+        .tw table,
+        .tw tbody,
+        .tw tr,
+        .tw td {
+          display: block;
+          width: 100%;
+        }
+        .tw th,
+        .tw tr.hd {
+          display: none;
+        }
+        .tw td > div {
+          text-align: right;
+          min-width: 0;
+          flex: 1;
+        }
+        .tw tr {
+          background: var(--surface);
+          border-radius: 16px;
+          margin-bottom: 12px;
+          padding: 6px 0;
+          box-shadow: 0 4px 14px rgba(60, 50, 20, 0.08);
+        }
+        .tw td {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+          gap: 14px;
+          border: 0;
+          padding: 7px 14px;
+          text-align: right;
+          word-break: break-word;
+        }
+        .tw td::before {
+          content: attr(data-label);
+          font-weight: 800;
+          color: var(--muted);
+          text-align: left;
+          flex: none;
+          max-width: 40%;
+        }
+        .tw td:not([data-label])::before {
+          display: none;
+        }
+        .tw td:not([data-label]) {
+          justify-content: flex-start;
+          flex-wrap: wrap;
+        }
+        .tw td select {
+          max-width: 100%;
+          margin-top: 4px;
+        }
+        .tw td .ti {
+          max-width: 100%;
+        }
+        .tw td[data-label="Payment"],
+        .tw td[data-label="Order status"] {
+          align-items: center;
+        }
+        .box1 {
+          margin: 20px auto;
+        }
       }
     </style>
   </head>
@@ -419,13 +548,13 @@
       function ordersT() {
         const L = orders;
         if (!L.length) return `<p style="padding:16px">No orders.</p>`;
-        return `<table><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Payment</th><th>Order status</th></tr>${L.map(
+        return `<table><tr class="hd"><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Payment</th><th>Order status</th></tr>${L.map(
           (
             o,
-          ) => `<tr><td><b>${esc(o.id)}</b><br>${new Date(o.createdAt).toLocaleString("en-IN")}</td>
- <td>${esc(o.customer.name)}<br>${esc(o.customer.phone)}<br>${esc(o.customer.address)}, ${esc(o.customer.state || "")} ${esc(o.customer.pincode)}</td>
- <td>${o.items.map((i) => esc(i.qty + " x " + i.name)).join("<br>")}</td><td><b>${inr(o.total)}</b><br><span class="tag">incl. shipping ${inr(o.shipping || 0)}</span></td><td>${esc(o.payment)}<br><select data-ps="${esc(o.id)}" aria-label="Payment of ${esc(o.id)}"><option value="pending" ${o.paymentStatus !== "paid" ? "selected" : ""}>Payment pending</option><option value="paid" ${o.paymentStatus === "paid" ? "selected" : ""}>Paid</option></select></td>
- <td><select data-st="${esc(o.id)}" aria-label="Status of ${esc(o.id)}">${ST.map((s) => `<option ${o.status === s ? "selected" : ""}>${s}</option>`).join("")}</select></td></tr>`,
+          ) => `<tr><td data-label="Order"><div><b>${esc(o.id)}</b><br>${new Date(o.createdAt).toLocaleString("en-IN")}</div></td>
+ <td data-label="Customer"><div>${esc(o.customer.name)}<br>${esc(o.customer.phone)}<br>${esc(o.customer.address)}, ${esc(o.customer.state || "")} ${esc(o.customer.pincode)}</div></td>
+ <td data-label="Items"><div>${o.items.map((i) => esc(i.qty + " x " + i.name)).join("<br>")}</div></td><td data-label="Total"><div><b>${inr(o.total)}</b><br><span class="tag">incl. shipping ${inr(o.shipping || 0)}</span></div></td><td data-label="Payment"><div>${esc(o.payment)}<br><select data-ps="${esc(o.id)}" aria-label="Payment of ${esc(o.id)}"><option value="pending" ${o.paymentStatus !== "paid" ? "selected" : ""}>Payment pending</option><option value="paid" ${o.paymentStatus === "paid" ? "selected" : ""}>Paid</option></select></div></td>
+ <td data-label="Order status"><div><select data-st="${esc(o.id)}" aria-label="Status of ${esc(o.id)}">${ST.map((s) => `<option ${o.status === s ? "selected" : ""}>${s}</option>`).join("")}</select></div></td></tr>`,
         ).join(
           "",
         )}</table>${orders.length < ototal ? `<div style="padding:14px;text-align:center"><button class="chip" id="more">Load more (${orders.length} of ${ototal})</button></div>` : `<p class="tag" style="padding:10px 16px">${ototal} order${ototal === 1 ? "" : "s"} shown</p>`}`;
@@ -441,7 +570,7 @@
         return `<div style="padding:16px"><h2 style="font-size:24px">Add a worker</h2><p class="tag">Workers log in on this page to see customer orders and update their status. They cannot change prices, products or other workers.</p>
 <form id="wf" novalidate style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px"><label>Name<input name="name" required></label><label>Email<input name="email" type="email" required></label><label>Password (8+ characters)<input name="password" type="password" autocomplete="new-password" required></label></form>
 <div class="err" id="we" role="alert"></div><button class="place" form="wf" type="submit" style="max-width:220px">Add worker</button></div>
-${workers.length ? `<table><tr><th>Name</th><th>Email</th><th>Added</th><th></th></tr>${workers.map((w) => `<tr><td>${esc(w.name)}</td><td>${esc(w.email)}</td><td>${new Date(w.createdAt).toLocaleDateString("en-IN")}</td><td><button class="chip" data-pw="${esc(w.id)}">Change password</button> <button class="chip" data-del="${esc(w.id)}">Remove</button></td></tr>`).join("")}</table>` : `<p style="padding:0 16px 16px">No workers yet.</p>`}`;
+${workers.length ? `<table><tr class="hd"><th>Name</th><th>Email</th><th>Added</th><th></th></tr>${workers.map((w) => `<tr><td data-label="Name"><div>${esc(w.name)}</div></td><td data-label="Email"><div>${esc(w.email)}</div></td><td data-label="Added"><div>${new Date(w.createdAt).toLocaleDateString("en-IN")}</div></td><td><button class="chip" data-pw="${esc(w.id)}">Change password</button> <button class="chip" data-del="${esc(w.id)}">Remove</button></td></tr>`).join("")}</table>` : `<p style="padding:0 16px 16px">No workers yet.</p>`}`;
       }
       function shippingT() {
         return `<div style="padding:16px;max-width:520px"><h2 style="font-size:24px">Shipping charges</h2><p class="tag">The charge depends on the state the customer selects at checkout. It is shown in the cart and added to the order total, including online payments. Change the amounts any time.</p>
@@ -609,11 +738,11 @@ ${workers.length ? `<table><tr><th>Name</th><th>Email</th><th>Added</th><th></th
 <label>Product photo<input name="photo" type="file" accept="image/*" required></label></div>
 <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input name="cut" type="checkbox" checked> Remove the white background from the photo</label>
 <div id="pv" style="margin:10px 0"></div><div class="err" id="pe" role="alert"></div>
-<button class="place" type="submit" style="max-width:240px">Add product</button></form></details><table><tr><th>Product</th><th>Price ₹</th><th>MRP ₹</th><th>Shown in shop</th><th></th></tr>${products
+<button class="place" type="submit" style="max-width:240px">Add product</button></form></details><table><tr class="hd"><th>Product</th><th>Price ₹</th><th>MRP ₹</th><th>Shown in shop</th><th></th></tr>${products
           .map(
-            (p) => `<tr><td>${esc(p.name)}</td>
- <td><input class="ti" type="number" min="1" value="${p.price}" data-price="${p.id}"></td><td><input class="ti" type="number" min="1" value="${p.mrp}" data-mrp="${p.id}"></td>
- <td><input type="checkbox" ${p.active !== false ? "checked" : ""} data-active="${p.id}" aria-label="Show ${esc(p.name)}"></td><td><button class="chip" data-save="${p.id}">Save</button> <button class="chip" data-pdel="${p.id}">Delete</button></td></tr>`,
+            (p) => `<tr><td data-label="Product"><div>${esc(p.name)}</div></td>
+ <td data-label="Price ₹"><div><input class="ti" type="number" min="1" value="${p.price}" data-price="${p.id}"></div></td><td data-label="MRP ₹"><div><input class="ti" type="number" min="1" value="${p.mrp}" data-mrp="${p.id}"></div></td>
+ <td data-label="Shown in shop"><div><input type="checkbox" ${p.active !== false ? "checked" : ""} data-active="${p.id}" aria-label="Show ${esc(p.name)}"></div></td><td><button class="chip" data-save="${p.id}">Save</button> <button class="chip" data-pdel="${p.id}">Delete</button></td></tr>`,
           )
           .join("")}</table>`;
       }
